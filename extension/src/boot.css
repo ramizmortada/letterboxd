@@ -1,0 +1,95 @@
+/* Taste Match — no-flash boot.
+   Loaded at document_start. On a wide profile page boot.js puts html.tm-boot on <html> before the
+   first paint; these rules widen the content wrap the way layout.css will, keep the native
+   columns invisible and lay a static skeleton in the final three-column grid. ui.js removes the
+   class as soon as applyLayout() has run (or declined). html.tm-boot is absent on every other
+   page, window and setting, so none of this applies when the layout is off or the window is
+   narrow. */
+
+html.tm-boot { background: #14181c; }
+html.tm-boot body { background: #14181c; }
+
+/* the same width as html.tm-layout-on .content-wrap.tm-wide in layout.css */
+html.tm-boot .content-wrap {
+  width: auto;
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 32px;
+  padding-right: 32px;
+  box-sizing: border-box;
+}
+
+/* The real columns keep their space in the flow (so the page height does not jump) but stay
+   invisible until the layout is ready; the skeleton sits on top of them. */
+html.tm-boot #content .content-wrap > .cols-2 { position: relative; }
+html.tm-boot #content .content-wrap > .cols-2 > *:not(.tm-skel) { visibility: hidden !important; }
+
+/* ---------- skeleton: static blocks, no animation ---------- */
+
+.tm-skel {
+  --tm-skel-block: #232b33;
+  --tm-skel-line: #1e262e;
+  --tm-skel-hair: rgba(216, 224, 232, .12);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 368px;
+  column-gap: 40px;
+  align-items: start;
+  overflow: hidden;
+  visibility: visible !important;
+  pointer-events: none;
+  opacity: 1;
+}
+.tm-skel-left { grid-column: 1; grid-row: 1; }
+.tm-skel-main { grid-column: 2; grid-row: 1; }
+.tm-skel-right { grid-column: 3; grid-row: 1; }
+.tm-skel-col { min-width: 0; }
+.tm-skel-block { margin-bottom: 32px; }
+.tm-skel-block:last-child { margin-bottom: 0; }
+
+/* a heading bar on the same hairline the real sections will sit under */
+.tm-skel-title {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 35px;
+  padding-top: 16px;
+  margin-bottom: 16px;
+  border-top: 1px solid var(--tm-skel-hair);
+}
+.tm-skel-bar { width: 112px; height: 10px; border-radius: 3px; background: var(--tm-skel-block); }
+
+.tm-skel-lines { display: flex; flex-direction: column; gap: 10px; }
+.tm-skel-line { height: 8px; border-radius: 3px; background: var(--tm-skel-line); }
+.tm-skel-lines > :nth-child(1) { width: 100%; }
+.tm-skel-lines > :nth-child(2) { width: 92%; }
+.tm-skel-lines > :nth-child(3) { width: 74%; }
+.tm-skel-lines > :nth-child(4) { width: 88%; }
+.tm-skel-lines > :nth-child(5) { width: 62%; }
+
+.tm-skel-avatars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.tm-skel-avatar { aspect-ratio: 1 / 1; border-radius: 50%; background: var(--tm-skel-block); }
+
+.tm-skel-posters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tm-skel-poster { aspect-ratio: 2 / 3; border-radius: 4px; background: var(--tm-skel-block); }
+
+.tm-skel-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.tm-skel-strip .tm-skel-poster { border-radius: 3px; }
+.tm-skel-strip + .tm-skel-lines { margin-top: 14px; }
+
+/* the one bit of motion: the skeleton fades out over the finished page */
+.tm-skel-out { opacity: 0; transition: opacity 150ms ease; }
+
+/* the same step-downs as layout.css, so nothing moves when the real columns arrive */
+@media (max-width: 1279px) {
+  .tm-skel { grid-template-columns: 248px minmax(0, 1fr) 312px; column-gap: 32px; }
+}
+@media (max-width: 1119px) {
+  html.tm-boot .content-wrap { padding-left: 24px; padding-right: 24px; }
+  .tm-skel { grid-template-columns: 232px minmax(0, 1fr) 276px; column-gap: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-skel-out { transition: none; }
+}

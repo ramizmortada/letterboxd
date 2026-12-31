@@ -6,7 +6,7 @@ together, and whether you like the same films — right on their Letterboxd prof
 runs in your own browser, using your own Letterboxd session: there is no account, no server and no
 third party.
 
-Current version: **0.4.3**. What changed and what is planned next: [ROADMAP.md](ROADMAP.md).
+Current version: **0.5.0**. What changed and what is planned next: [ROADMAP.md](ROADMAP.md).
 
 ## Install (unpacked)
 
@@ -87,6 +87,14 @@ On any profile page — other members' and your own — on windows **1000px or w
   `undoLayout()` replays them in reverse and removes what was injected. Every rule in
   `layout.css` is scoped to `html.tm-layout-on`, so turning the popup checkbox off (or leaving
   the profile) restores Letterboxd's own page immediately. The overhaul makes no requests.
+- **No flash on load.** On a hard load of a wide profile page a small boot script runs before the
+  first paint: it widens the wrap and keeps the native columns invisible behind a static
+  skeleton in the same grid (left rail heading bars, text lines and six avatar circles; four
+  poster boxes for favourites and four for recent activity; two five-poster strips on the right).
+  The skeleton does not animate. Once the layout is in place it fades out over the finished page
+  (about 150ms; instantly with reduced motion). The header is never hidden. If the page is not
+  handed over within 1.5s, or the layout setting is off, or the window is under 1000px, the
+  native page shows as usual.
 - **Look** — one hairline above each section heading (sentence case, no tracking), a 32px
   rhythm between blocks, quiet tabular numbers, and one warm accent: the Match figure.
 
@@ -138,10 +146,12 @@ match, and no network destination other than letterboxd.com. The score, cache an
 
 ```
 extension/
-  manifest.json             MV3 manifest — one permission, content scripts, one stylesheet
+  manifest.json             MV3 manifest — one permission, boot guard at document_start, content script at document_idle
   src/core.js               pure logic: URL/username detection, film-grid parser, Pearson/phi, compare()
   src/api.js                film-list fetching, caching, prune/clear (chrome.storage.local)
   src/ui.js                 header stats + sidebar (shadow DOM), pill fallback, applyLayout / undoLayout
+  src/boot.js               document_start guard: tm-boot class, static skeleton, 1.5s safety release
+  src/boot.css              boot skeleton styles, in the same three-column grid as layout.css
   src/layout.css            three-column profile layout styles, scoped to html.tm-layout-on
   src/popup.html/.css/.js   popup: how it works, layout toggle, cached lists, clear cache
 tests/core.test.js          44 tests for the pure logic — no browser needed
@@ -155,12 +165,22 @@ extension.
 
 ## Tests and verification
 
-- `bun tests/core.test.js` — 44 tests, all passing; all four content/popup scripts compile.
+- `bun tests/core.test.js` — 44 tests, all passing; all five scripts (core, api, ui, boot,
+  popup) compile.
 - Headless-Edge renders against mocks built from live server HTML (Dec 2026) with the CSS linked
   that day: a member profile (`/dave/`) and the owner's own profile, at 1440, 1024 and 1000px —
   header stats, sidebar, three columns, top hairlines level, avatars and list strips filling
   their rails; toggling the setting off restores the original DOM exactly.
+- **Boot guard, with the real unpacked extension loaded in headless Edge against the same mocks:**
+  hard loads at 1440, 1280, 1279, 1120, 1119, 1024 and 1000px painted the header and skeleton
+  first (native columns hidden, wrap already widened, skeleton column positions matching the
+  final layout at every breakpoint), then the finished layout — no frame showed the native
+  columns. 999px and `/films/` never booted; with the layout setting off neither the skeleton
+  nor the layout was painted, and toggling it off and on swapped cleanly; with `ui.js` removed
+  the native page returned at 1.5s; reduced motion skipped the fade. The setting is read
+  asynchronously, so on a cold start with the layout off the cover can occasionally be painted for
+  a frame or two before it cancels.
 - **Not verified on live signed-in Letterboxd:** letterboxd.com blocks plain requests from the
   build environment, and the mocks are server HTML without Letterboxd's scripts running, so the
-  hydrated page may still differ. Known rough edge: the native layout flashes briefly before the
-  overhaul is applied — planned in [ROADMAP.md](ROADMAP.md) (Phase 1).
+  hydrated page may still differ (for example, if Letterboxd's own scripts rewrote the `<html>`
+  class during load, the boot cover could end early; the layout still applies when `ui.js` runs).

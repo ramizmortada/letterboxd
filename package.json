@@ -1,7 +1,7 @@
 {
   "name": "taste-match-letterboxd",
   "private": true,
-  "version": "0.4.3",
+  "version": "0.5.0",
   "description": "Dev tooling for the Taste Match for Letterboxd extension (the extension itself is in extension/).",
   "scripts": {
     "test": "bun tests/core.test.js"

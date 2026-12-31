@@ -1,6 +1,6 @@
 # Taste Match — Overview & Roadmap
 
-_Last updated 31 December 2026 · extension v0.4.3_
+_Last updated 31 December 2026 · extension v0.5.0_
 
 ## What it is
 
@@ -17,10 +17,23 @@ three-column design. Self-contained: only letterboxd.com requests in your own se
 | v0.4.0 – v0.4.1 | Three-column profile layout at ≥1000px: left rail = native sidebar, middle = favourites → recent activity → reviews, right rail = recent lists → activity feed. Popup toggle, exact undo, retargeted at the Dec 2026 markup. |
 | v0.4.2 | Own-profile fixes: standalone Following moved to the left rail; avatars in a six-column grid filling the rail; recent-list poster strips stretched to the rail width. |
 | v0.4.3 | Left rail hides the ad slot and the "Remove Ads" button as well as the banner, so the top hairline is level across the three columns; a standalone Watchlist section is moved into the rail ahead of Diary; Tags stays under Following. |
+| v0.5.0 | Phase 1 no-flash boot: `src/boot.js` + `src/boot.css` at `document_start` (with `core.js`) add `html.tm-boot` on profile roots ≥1000px before first paint, keep the native `.cols-2` children invisible and lay a static skeleton in the final grid (matching `layout.css` at every breakpoint); `ui.js` calls `TasteMatchBoot.reveal()` once the layout decision is made (150ms fade-out, none under reduced motion), with a 1.5s safety timeout. Setting off, <1000px and other pages untouched; the first layout decision now waits for the stored setting so a switched-off layout never flashes. |
 | repo | First commit on GitHub (`ramizmortada/letterboxd`): docs screenshots dropped, README trimmed, this file added. |
 
 Still open from the Match side: not verified on live signed-in Letterboxd (tests run on
 headless-Edge mocks built from server HTML fetched 31 Dec 2026 plus that day's CSS).
+
+**v0.5.0 boot check** (real unpacked extension loaded in headless Edge, same mocks): at 1440,
+1280, 1279, 1120, 1119, 1024 and 1000px the first painted frames showed the header and skeleton
+with the native columns hidden and the wrap already widened; the layout then replaced the
+skeleton in place and it faded out. Skeleton column x/width equalled the final `.tm-col` at every
+breakpoint (280/488/368 at 1280; 248/591/312 at 1279; 248/432/312 at 1120; 232/515/276 at 1119;
+280/608/368 at 1440; 232/420/276 at 1024; 232/396/276 at 1000), and no frame showed the native
+columns. 999px and `/films/` never booted. Setting off: no boot or layout was painted, and
+toggling off/on swapped cleanly. With `ui.js` removed the safety timeout restored the native
+page at ~1.5s; under reduced motion the skeleton was removed without a fade. Trade-off: storage
+is read asynchronously, so on a cold start with the layout switched off the cover can
+occasionally be painted for a frame or two before it cancels; the native page is what remains.
 
 ## Decisions (31 December 2026)
 
@@ -72,37 +85,7 @@ CORS), so the poster itself, blurred, is the wash — same effect, zero extra re
 
 ## Next
 
-### Phase 1 — No-flash boot with skeleton (next)
-
-**Problem.** The content script runs at `document_idle`, so the native page paints first and then
-jumps into the three-column layout.
-
-**Approach**
-- `extension/src/boot.js` + `src/boot.css`, a second content-script entry at
-  `run_at: "document_start"` on `https://letterboxd.com/*` (`core.js` loaded with it for
-  `TasteMatch.profileFromUrl`).
-- Profile root, viewport ≥1000px, `tm:layout` not false → `html.tm-boot` on `<html>` before first
-  paint; the children of `.cols-2` are hidden and a skeleton (injected by `boot.js` once the
-  parser has produced `.cols-2`) fills the same grid: left rail — heading bars, text lines, six
-  avatar circles; main — heading + four 2:3 poster boxes + heading + four poster boxes; right
-  rail — two five-poster strips and text lines. Same breakpoints as `layout.css`
-  (280 / 1fr / 368 → 248 / 312 → 232 / 276), so nothing moves when the real nodes appear.
-- Storage callback (setting off) or a 1.5 s safety timeout removes `html.tm-boot`; `ui.js`
-  removes it right after `syncLayout()` on the first pass. One short fade-in (~150ms); none under
-  `prefers-reduced-motion`.
-- The header stays Letterboxd's own and is never hidden. The skeleton is static — no looping
-  pulse or shimmer.
-- Setting off, window under 1000px or any other page: the class is never added.
-
-**Done when:** hard reload at 1440 and 1024 shows header + skeleton, then the finished layout in
-place — no flash of the native columns and no layout shift; setting off and <1000px look exactly
-as today; if the script fails, the real page shows within 1.5 s.
-
-**Risks:** storage callback slower than first paint on a cold profile (hide first; never show
-native then jump); soft navigation (Letterboxd swaps pages without reload) — boot runs on hard
-loads only.
-
-### Phase 2 — Component refresh: buttons, tabs, poster wash
+### Phase 2 — Component refresh: buttons, tabs, poster wash (next)
 
 - Styles in `src/theme.css` (or `layout.css`), scoped to a `tm-*` class on `<html>`, active on
   profile pages while the layout is on. Typography, palette and all other components stay
@@ -170,8 +153,6 @@ Order of 4a–4e to be confirmed.
 3. **Width scope** — do other page layouts apply only at ≥1000px like the profile layout, or at
    every width?
 4. **Match tab position** — right after "Profile" (recommended) or at the end, before search/RSS?
-5. **Primary button colour** — off-white with dark text (recommended) or keep Letterboxd's green
-   action fill?
 
 ## Rules that stay constant
 

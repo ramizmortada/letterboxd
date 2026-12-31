@@ -283,6 +283,7 @@
   const LAYOUT_KEY = 'tm:layout';
   const LAYOUT_MIN = 1000;      // below this the site's own narrow layout is left alone
   let layoutEnabled = true;     // the setting (default on); read from storage when the script starts
+  let layoutKnown = false;      // false until storage has answered, so a switch-off never flashes the layout
   let layout = null;            // state while the overhaul is in place; null when it is not
 
   function sectionByHeading(scope, re) {
@@ -295,7 +296,7 @@
   }
 
   function layoutWanted() {
-    if (!layoutEnabled || !state.profile) return false;
+    if (!layoutKnown || !layoutEnabled || !state.profile) return false;
     try { return window.matchMedia('(min-width: ' + LAYOUT_MIN + 'px)').matches; } catch { return false; }
   }
 
@@ -394,6 +395,7 @@
     L.left.classList.remove('tm-col', 'tm-col-left');
     if (L.lists) L.lists.classList.remove('tm-lists');
     document.documentElement.classList.remove('tm-layout-on');
+    endBoot();
   }
 
   /** Apply or undo the overhaul to match the page, the window width and the setting. */
@@ -407,18 +409,29 @@
         undoLayout();
       }
     } catch { undoLayout(); }
+    if (layoutKnown) endBoot(); // while the setting is still unknown the boot guard keeps covering the page
+  }
+
+  /** Hand over from the document_start boot guard: fade its skeleton and drop html.tm-boot. */
+  function endBoot() {
+    try {
+      if (globalThis.TasteMatchBoot && typeof globalThis.TasteMatchBoot.reveal === 'function') {
+        globalThis.TasteMatchBoot.reveal();
+        return;
+      }
+    } catch { /* fall through to removing the class directly */ }
+    document.documentElement.classList.remove('tm-boot');
   }
 
   /** Read the popup's "Three-column profile layout" setting, tm:layout (default on). */
   function readLayoutSetting() {
     try {
       chrome.storage.local.get({ [LAYOUT_KEY]: true }, res => {
-        const on = !(res && res[LAYOUT_KEY] === false);
-        if (on === layoutEnabled) return;
-        layoutEnabled = on;
+        layoutKnown = true;
+        layoutEnabled = !(res && res[LAYOUT_KEY] === false);
         syncLayout();
       });
-    } catch { /* no storage access (outside the extension): keep the default, on */ }
+    } catch { layoutKnown = true; /* no storage access (outside the extension): keep the default, on */ }
   }
 
   /* ---------- rendering ---------- */
@@ -865,7 +878,7 @@
     state.avatars = { viewer: '', profile: '' };
     state.secOpen = {};
 
-    if (!profile) { if (host) host.remove(); unmountStats(); return; }
+    if (!profile) { endBoot(); if (host) host.remove(); unmountStats(); return; }
     ensureMounted();
     mountStats();
     draw();
@@ -886,6 +899,7 @@
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes[LAYOUT_KEY]) return;
+      layoutKnown = true;
       layoutEnabled = changes[LAYOUT_KEY].newValue !== false;
       syncLayout();
     });
