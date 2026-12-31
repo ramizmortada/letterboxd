@@ -371,6 +371,7 @@
       col16.classList.add('tm-col', 'tm-col-main');
       left.classList.add('tm-col', 'tm-col-left');
       document.documentElement.classList.add('tm-layout-on');
+      applyWash(L);
     } catch (err) {
       undoLayout(); // half-applied is worse than not applied
     }
@@ -381,6 +382,7 @@
     const L = layout;
     if (!L) return;
     layout = null;
+    removeWash();
     for (let i = L.moves.length - 1; i >= 0; i--) {
       const m = L.moves[i];
       try {
@@ -398,6 +400,58 @@
     endBoot();
   }
 
+  /* ---------- poster wash ----------
+     The first favourite poster becomes a soft, heavily blurred wash behind the top of the page,
+     bleeding past the header and the wrap's edges. ui.js only adds an aria-hidden layer holding
+     a copy of that poster as the first child of the three-column wrap; all of the look lives in
+     theme.css (blur, scale, fade mask, dark veil). The poster URL is read from the image the
+     page already shows, so nothing is fetched. No favourites, or an image that fails to load,
+     means no wash. */
+
+  let wash = null; // { layer, img, src } while the layer is in the wrap; null otherwise
+
+  function favPosterSrc() {
+    const img = document.querySelector('#favourites .poster-grid img');
+    if (!img) return '';
+    const src = img.currentSrc || img.getAttribute('src') || img.src || '';
+    return /^https?:\/\//i.test(src) ? src : '';
+  }
+
+  function applyWash(L) {
+    if (wash) return;
+    const layer = el('div', 'tm-wash');
+    layer.setAttribute('aria-hidden', 'true');
+    const img = el('img', 'tm-wash-img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.setAttribute('referrerpolicy', 'no-referrer');
+    // only show the layer once the poster has actually decoded; a blocked or broken image leaves the page plain
+    img.addEventListener('load', () => { if (wash && wash.img === img && wash.src) wash.layer.classList.add('tm-wash-on'); });
+    img.addEventListener('error', () => { if (wash && wash.img === img) wash.layer.classList.remove('tm-wash-on'); });
+    layer.appendChild(img);
+    L.wrap.insertBefore(layer, L.wrap.firstChild);
+    wash = { layer, img, src: '' };
+    syncWash();
+  }
+
+  function removeWash() {
+    if (!wash) return;
+    if (wash.layer.parentNode) wash.layer.parentNode.removeChild(wash.layer);
+    wash = null;
+  }
+
+  /** Keep the layer attached and pointed at the first favourite poster (the page may swap it in lazily). */
+  function syncWash() {
+    if (!wash || !layout) return;
+    if (wash.layer.parentNode !== layout.wrap) layout.wrap.insertBefore(wash.layer, layout.wrap.firstChild);
+    const src = favPosterSrc();
+    if (src === wash.src) return;
+    wash.src = src;
+    wash.layer.classList.remove('tm-wash-on');
+    if (src) wash.img.src = src;
+    else wash.img.removeAttribute('src');
+  }
+
   /** Apply or undo the overhaul to match the page, the window width and the setting. */
   function syncLayout() {
     try {
@@ -405,6 +459,7 @@
         // the page may have re-rendered and dropped the nodes we moved: rebuild from scratch
         if (layout && (!layout.root.isConnected || !layout.left.isConnected)) undoLayout();
         if (!layout) applyLayout();
+        else syncWash();
       } else if (layout) {
         undoLayout();
       }
@@ -913,12 +968,19 @@
   } catch { /* no matchMedia: leave the site's own layout alone */ }
 
   let timer;
+  let washTimer;
   new MutationObserver(records => {
+    // a poster image swapping its source (lazy loading): follow it in the wash, nothing else to do
+    if (records.every(r => r.type === 'attributes')) {
+      clearTimeout(washTimer);
+      washTimer = setTimeout(syncWash, 120);
+      return;
+    }
     if (host && records.every(r => r.target === host || host.contains(r.target))) return;
     if (host && records.every(r => r.target && r.target.nodeType === 1 && r.target.id === 'taste-match')) return;
     clearTimeout(timer);
     timer = setTimeout(sync, 300);
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset'] });
 
   window.addEventListener('popstate', () => sync());
 })();

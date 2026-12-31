@@ -31,7 +31,8 @@
         "src/ui.js"
       ],
       "css": [
-        "src/layout.css"
+        "src/layout.css",
+        "src/theme.css"
       ],
       "run_at": "document_idle"
     }
