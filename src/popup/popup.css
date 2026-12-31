@@ -1,0 +1,11 @@
+@import "../styles/app.css";
+
+/* The popup page itself; everything inside is Tailwind + shadcn components. */
+body {
+  width: 380px;
+  margin: 0;
+  background: var(--tm-bg);
+  color: var(--tm-text);
+  font-family: var(--font-stack-graphik), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

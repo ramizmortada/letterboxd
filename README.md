@@ -6,20 +6,25 @@ together, and whether you like the same films — right on their Letterboxd prof
 runs in your own browser, using your own Letterboxd session: there is no account, no server and no
 third party.
 
-Current version: **0.5.0**. What changed and what is planned next: [ROADMAP.md](ROADMAP.md).
+Current version: **0.6.0**. What changed and what is planned next: [ROADMAP.md](ROADMAP.md).
 
-## Install (unpacked)
+## Build and install (unpacked)
 
-1. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
-2. Click **Load unpacked** and choose the `extension` folder in this project.
-3. Signed in to Letterboxd, open any member's profile (`https://letterboxd.com/<username>/`).
-4. Three stats join the profile header's stats row, after Followers: **Match**, **Both rated** and
-   **Both watched**. Until you compare, Match reads **Match · Click to compare**; click it and the
-   sidebar opens on the right and reads both film lists. Lists already cached give the numbers
-   straight away.
-5. On windows 1000px or wider the profile page is also rearranged into three columns (see
-   [Profile layout overhaul](#profile-layout-overhaul)). The popup's **Profile page layout**
-   checkbox turns that off. Your own profile gets the layout, not the Match stats.
+1. In the project folder run `bun install` once, then `bun run build`. This writes the unpacked
+   extension to `dist/` (popup, content script, boot guard, host CSS and manifest).
+2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `dist` folder.
+4. Signed in to Letterboxd, open any member's profile (`https://letterboxd.com/<username>/`).
+5. Under the profile bio a row of three stats joins the page: **Match**, **Both rated** and
+   **Both watched**, labelled exactly like Letterboxd's own stats. Until you compare, Match reads
+   **Click to compare** beneath it.
+6. Click any of the three stats, or the new **Match** tab right after **Profile**. The match page
+   opens under the header and reads both film lists; cached lists give the score straight away.
+   The browser's Back button returns to the profile. Your own profile gets none of this.
+
+On windows 1000px or wider the profile page is also rearranged into three columns (see
+[Profile layout overhaul](#profile-layout-overhaul)). The popup's **Three-column profile layout**
+switch turns that off; the Match tab and page work either way.
 
 Chrome warns about developer-mode extensions at startup; that is normal for unpacked extensions.
 
@@ -38,7 +43,7 @@ A weighted blend of three signals, each scored 0–100% with **50% = no relation
 
 If a signal has nothing to measure (one of you rated everything the same, nobody liked anything)
 it is left out and its weight is shared out between the rest. A score needs at least **10 films
-you have both rated**. The weights are a judgement call, which is why the sidebar shows every
+you have both rated**. The weights are a judgement call, which is why the Match page shows every
 component.
 
 - **Likely range** — an approximate 95% range under the big number (Fisher-z for r, mean ± 1.96·SE
@@ -47,26 +52,59 @@ component.
 - **How the number is built** — each signal with its weight, its 0–100% value, a meter with a tick
   at the 50% mark, and the raw values behind it (average gap, r, φ).
 
-### Header stats and sidebar
+### Header stats
 
-- The three stats join Letterboxd's own stats row (same markup, so they look and wrap like the
-  native ones). Before any comparison the first is a call to action — **Match** with **Click to
-  compare** beneath it in orange — and the other two show a dash. Clicking any of them opens the
-  sidebar and reads both lists (the header shows **Reading films…** meanwhile). Once a score
-  exists the row reads e.g. **63% Match**, **24 Both rated**, **233 Both watched** — with no
-  requests when both lists are cached. Nothing is fetched in the background.
-- No stats are added on your own profile. On a page with no `.profile-stats` row to join, a
-  floating **Taste match** pill in the bottom-right corner takes their place.
-- Sidebar sections, each collapsible (open by default when it holds 10 or fewer films, closed
-  when longer; open state remembered): **Same rating**, **Biggest disagreements** (at least 1.5★
-  apart, largest first), **Both loved · 4★ or more**, **Both liked**, **Only one liked** (shows
-  who liked it, plus both ratings where they exist). Each film links to its Letterboxd page.
-- Totals and captions: **Both rated**, **Both watched**, **Overlap** (shared ÷ everything either
-  of you watched), **Average rating gap**, **share within 1★**, **Both liked** and **Like
+- The three stats sit on their own line inside the profile header, under the bio, using
+  Letterboxd's own stat markup and label classes — so **MATCH**, **BOTH RATED** and **BOTH
+  WATCHED** read exactly like **FILMS**, **THIS YEAR** and **FOLLOWING** above them. With the layout
+  on, the Match figure is the one warm accent; the other values are the native off-white.
+- Before any comparison Match reads **Match** with **Click to compare** beneath it, and the other
+  two show a dash. While the lists are read the row shows **Reading films…**. Once a score exists
+  it reads e.g. **63% Match**, **24 Both rated**, **233 Both watched** — with no requests when both
+  lists are cached. Nothing is fetched in the background.
+- Clicking any of the three opens the Match page (a modified click still opens it in a new tab).
+  No stats, tab or page appear on your own profile.
+
+### Match tab and page
+
+- **Tab.** A **Match** tab is added right after Letterboxd's **Profile** tab on member profiles and
+  links to `/<username>/?tm=match`. Opening it pushes that URL into history, makes Match the
+  active tab (orange underline) and clears the active mark from Profile; Back restores the native
+  tab. If Letterboxd's own script re-marks Profile after a late hydration, the mark is taken off
+  again. No tab is added on your own profile, even at `?tm=match`.
+- **Page.** The profile header stays where it is; everything under it is hidden and a Taste Match
+  page takes its place in the content wrap — full content width, at any window size, whether or
+  not the three-column layout is on. The view is a small React app mounted in a shadow root, so
+  its styles never reach the rest of the page.
+- **Layout.** On a wide view the page is two columns: on the left the big score figure with its
+  likely range and sample sentence, the 0–100% bar, **How the N% is built** (the three signals with
+  weight, value and meter), the totals, the read time with a **Refresh** link, and a short
+  explainer; on the right the film sections. Under 860px of view width it becomes one column with
+  the sections under the score. A pair with no films in common gets a single column with just the
+  message and the totals.
+- **Film sections**, each collapsible (open by default when it holds 10 or fewer films, closed
+  when longer; the open state is remembered, including across **Refresh**): **Same rating**,
+  **Biggest disagreements** (at least 1.5★ apart, largest first), **Both loved · 4★ or more**,
+  **Both liked**, **Only one liked** (shows who liked it, plus both ratings where they exist).
+  Each film links to its Letterboxd page.
+- **Totals and captions:** **Both rated**, **Both watched**, **Overlap** (shared ÷ everything
+  either of you watched), **Average rating gap**, **share within 1★**, **Both liked** and **Like
   agreement**.
-- **Avatars** — both profile pictures in the sidebar header: the member's from the profile page
+- **Avatars** — both profile pictures head the Match page: the member's from the profile page
   already open, yours fetched once from your own profile and cached for a day. Missing or blocked
   pictures fall back to the member's initial.
+- **States** — while reading, a thin sliding bar under the heading and **Reading @you's films…**;
+  fewer than 10 shared ratings shows "Not enough shared ratings yet" (or "No shared ratings yet")
+  with the totals instead of a score; on failure, the message with **Try again** and **Copy
+  details**, plus the technical details folded away. **Refresh** forces a fresh read of both lists.
+- The old right-hand sidebar and the floating bottom-right pill are gone; there is no close button
+  on the page — Back or the Profile tab returns to the profile.
+
+### Buttons
+
+One button component serves the popup and the Match page: 8px radius, 36px tall (32 small, 28
+extra-small, 40 large), 14px/500 labels with single-line leading, off-white primary, bordered
+secondary, and a quiet underlined text link for **Refresh**. Orange never fills a button.
 
 ## Profile layout overhaul
 
@@ -79,24 +117,28 @@ On any profile page — other members' and your own — on windows **1000px or w
 | Middle (fluid) | favourites, then recent activity (the four most recent films) in a four-across row under them, then the pinned / recent / popular reviews |
 | Right rail (368px, new `<aside>`) | recent lists (Letterboxd's own stacked cards, each poster strip spanning the rail), then the activity feed |
 
+- **Header and hero.** The header is left on the page background — no poster wash — and spans the
+  full content width, the same edges as the columns below. Avatar, name with its actions and the
+  bio form the left of the hero; Letterboxd's own stats sit top-right, their tops level with the
+  avatar and name; our Match row takes a line of its own under the bio.
+- **Tab bar.** The outline around the tab bar is removed under the layout and the active tab's
+  underline sits on its bottom edge: off-white for Letterboxd's tabs, orange for **Match**.
 - **Widths** step down with the window: 248 / fluid / 312px with 32px gaps from 1120px, and
   232 / fluid / 276px with 24px gaps from 1000px. A profile with neither recent lists nor an
   activity feed loses the right rail and gets two columns.
-- **Other pages and narrow windows** are left alone. Below 1000px nothing is changed.
 - **Undo is exact.** `applyLayout()` only moves existing nodes and records each move;
   `undoLayout()` replays them in reverse and removes what was injected. Every rule in
-  `layout.css` is scoped to `html.tm-layout-on`, so turning the popup checkbox off (or leaving
-  the profile) restores Letterboxd's own page immediately. The overhaul makes no requests.
+  `layout.css` is scoped to `html.tm-layout-on`, so turning the popup switch off (or leaving
+  the profile) restores Letterboxd's own page immediately — while a Match page is open, the tab
+  and page stay and only the layout rules drop out. The overhaul makes no requests.
 - **No flash on load.** On a hard load of a wide profile page a small boot script runs before the
   first paint: it widens the wrap and keeps the native columns invisible behind a static
-  skeleton in the same grid (left rail heading bars, text lines and six avatar circles; four
-  poster boxes for favourites and four for recent activity; two five-poster strips on the right).
-  The skeleton does not animate. Once the layout is in place it fades out over the finished page
-  (about 150ms; instantly with reduced motion). The header is never hidden. If the page is not
-  handed over within 1.5s, or the layout setting is off, or the window is under 1000px, the
-  native page shows as usual.
-- **Look** — one hairline above each section heading (sentence case, no tracking), a 32px
-  rhythm between blocks, quiet tabular numbers, and one warm accent: the Match figure.
+  skeleton in the same grid. Once the layout is in place it fades out over the finished page
+  (about 150ms; instantly with reduced motion). The header is never hidden, and a direct load of
+  `?tm=match` skips the skeleton. If the page is not handed over within 1.5s, the setting is off,
+  or the window is under 1000px, the native page shows as usual.
+- **Look** — one hairline above each section heading (sentence case, no tracking), a 32px rhythm
+  between blocks, quiet tabular numbers, and one warm accent: the Match figure and the Match tab.
 
 ## How it reads Letterboxd
 
@@ -109,16 +151,17 @@ of `/<your-username>/`.
 - Requests go out one page at a time, about half a second apart. A 1,000-film member takes about
   14 page loads (roughly 7 seconds) the first time.
 - Each film list is cached in `chrome.storage.local` for **24 hours**; at most 40 lists are kept.
-  **Refresh** in the sidebar or **Clear cached film lists** in the popup forces a fresh read.
-- Lists are fetched only when you ask for a comparison (clicking Match or the pill). Private
-  profiles, pages you cannot see or a signed-out session show a clear message instead of a score.
+  **Refresh** on the Match page or **Clear cached film lists** in the popup forces a fresh read.
+- Lists are fetched only when you ask for a comparison: clicking a stat or the Match tab with no
+  result yet, or opening `/<username>/?tm=match`. Private profiles, pages you cannot see or a
+  signed-out session show a clear message instead of a score.
 
 ## Permissions
 
 | Permission | Why |
 |---|---|
 | `storage` | Cache film lists, and remember the one layout setting (`tm:layout`). Nothing else. |
-| Content script on `https://letterboxd.com/*` | Add the match stats, show the sidebar, rearrange the profile layout on wide screens, and fetch same-origin pages. |
+| Content script on `https://letterboxd.com/*` | Add the hero stats row, the Match tab and its page, rearrange the profile layout on wide screens, and fetch same-origin pages. |
 
 No `cookies`, `tabs`, `scripting`, no `<all_urls>`, no host permission beyond the content-script
 match, and no network destination other than letterboxd.com. The score, cache and UI are local.
@@ -137,8 +180,8 @@ match, and no network destination other than letterboxd.com. The score, cache an
 - **Letterboxd markup can change.** The film-grid parser and the layout both read Letterboxd's
   class names (current markup: Dec 2026). When they stop matching the extension reports a read
   error or leaves the layout alone rather than showing a wrong result; the places to adjust are
-  `parseFilmsPage` in `extension/src/core.js` and the selectors in `extension/src/ui.js` /
-  `layout.css`. This is page-reading, not an official API or theme.
+  `parseFilmsPage` in `src/lib/core.ts`, the selectors in `src/content/*.ts` and the host CSS in
+  `extension/static/host/`. This is page-reading, not an official API or theme.
 - **Desktop only, for now.** The overhaul is written for the desktop page; the mobile layout is
   untouched.
 
@@ -147,40 +190,61 @@ match, and no network destination other than letterboxd.com. The score, cache an
 ```
 extension/
   manifest.json             MV3 manifest — one permission, boot guard at document_start, content script at document_idle
-  src/core.js               pure logic: URL/username detection, film-grid parser, Pearson/phi, compare()
-  src/api.js                film-list fetching, caching, prune/clear (chrome.storage.local)
-  src/ui.js                 header stats + sidebar (shadow DOM), pill fallback, applyLayout / undoLayout
-  src/boot.js               document_start guard: tm-boot class, static skeleton, 1.5s safety release
-  src/boot.css              boot skeleton styles, in the same three-column grid as layout.css
-  src/layout.css            three-column profile layout styles, scoped to html.tm-layout-on
-  src/popup.html/.css/.js   popup: how it works, layout toggle, cached lists, clear cache
+  static/host/layout.css    three-column profile layout styles, scoped to html.tm-layout-on
+  static/host/theme.css     hero grid, tab bar and profile refresh (layout-on)
+  static/host/match.css     Match tab and Match page rules, always on (independent of the layout switch)
+  static/host/boot.css      boot skeleton styles, in the same three-column grid as layout.css
+src/
+  lib/core.ts               pure logic: URL/username detection, film-grid parser, Pearson/phi, compare()
+  lib/api.ts                film-list fetching, caching, prune/clear (chrome.storage.local)
+  content/boot.ts           document_start guard: tm-boot class, static skeleton, 1.5s safety release
+  content/index.tsx         content entry: mounts the React Match view in a shadow root, hoists Tailwind's @property rules
+  content/store.ts          state, storage watch, URL sync (pushState / popstate)
+  content/layout.ts         applyLayout / undoLayout
+  content/stats.ts          header stats row
+  content/match.ts          Match tab + page insertion, active-tab guard
+  content/ui/               React Match page: MatchView, ResultView, Breakdown, FilmSection, BusyView, ErrorView, AvatarChip
+  popup/                    popup: how it works, layout switch, cached lists, clear cache
+  components/ui/            shadcn-style primitives (button, accordion, switch, card, …)
+  styles/tokens.css         one token sheet (--tm-*), shared by the popup, the shadow view and the host CSS
+  styles/app.css            Tailwind v4 entry, @theme mapping and Match-page CSS (container query, progress bar)
+scripts/postbuild.mjs       copies manifest, tokens.css and host CSS into dist/, checks the 9 outputs
 tests/core.test.js          44 tests for the pure logic — no browser needed
 tests/fixtures/             trimmed copy of a real /films/ page the parser is tested against
-ROADMAP.md                  what is done, what is next, open questions
 ```
 
-Run the tests with `bun install` once (installs the dev-only `linkedom` parser), then
-`bun tests/core.test.js` (or `npm test`). `linkedom` is only used by the tests, never by the
-extension.
+## Scripts and tests
+
+- `bun run build` — Vite builds the popup, content script and boot guard, then `postbuild.mjs`
+  copies the manifest, tokens and host CSS into `dist/` and checks all nine required files.
+- `bun run typecheck` — `tsc --noEmit`.
+- `bun run test` — 44 tests for `src/lib/core.ts`, all passing; `linkedom` is a dev-only
+  dependency used by the tests, never by the extension.
+- `dist/` is build output and is not committed. Screenshots and mocks used during review live
+  outside the repo.
 
 ## Tests and verification
 
-- `bun tests/core.test.js` — 44 tests, all passing; all five scripts (core, api, ui, boot,
-  popup) compile.
-- Headless-Edge renders against mocks built from live server HTML (Dec 2026) with the CSS linked
-  that day: a member profile (`/dave/`) and the owner's own profile, at 1440, 1024 and 1000px —
-  header stats, sidebar, three columns, top hairlines level, avatars and list strips filling
-  their rails; toggling the setting off restores the original DOM exactly.
-- **Boot guard, with the real unpacked extension loaded in headless Edge against the same mocks:**
-  hard loads at 1440, 1280, 1279, 1120, 1119, 1024 and 1000px painted the header and skeleton
-  first (native columns hidden, wrap already widened, skeleton column positions matching the
-  final layout at every breakpoint), then the finished layout — no frame showed the native
-  columns. 999px and `/films/` never booted; with the layout setting off neither the skeleton
-  nor the layout was painted, and toggling it off and on swapped cleanly; with `ui.js` removed
-  the native page returned at 1.5s; reduced motion skipped the fade. The setting is read
-  asynchronously, so on a cold start with the layout off the cover can occasionally be painted for
-  a frame or two before it cancels.
-- **Not verified on live signed-in Letterboxd:** letterboxd.com blocks plain requests from the
-  build environment, and the mocks are server HTML without Letterboxd's scripts running, so the
-  hydrated page may still differ (for example, if Letterboxd's own scripts rewrote the `<html>`
-  class during load, the boot cover could end early; the layout still applies when `ui.js` runs).
+- `bun run typecheck` clean, `bun run test` 44/44, `bun run build` reports all nine outputs.
+- **Built extension loaded unpacked in headless Edge against mock profiles** (server HTML plus
+  that day's Letterboxd CSS, Dec 2026), driven end to end:
+  - hero geometry — no wash, no floating pill, header edges equal to the columns, avatar / name /
+    native stats top-aligned, Match row on its own line under the bio, labels computed identical to
+    the native stat labels, Match orange only when a score exists; zero film requests before asking;
+  - Match tab — placed right after Profile, `?tm=match` pushed to history, view mounted under the
+    header with the rest hidden; busy bar, 91% result in two columns at 1440px, container query
+    stacking to one column at 700px; section toggle and **Refresh** (section state kept); error
+    500 → **Try again** → result; late native re-marking of Profile corrected; Back restores the
+    profile and the native tab, Forward reopens with the cached result; a stat click reopens with
+    zero requests;
+  - layout switch off and on while the page is open — tab and page stay, layout rules drop out and
+    return, view stays two-column at 1440px and 1000px; direct load of `/dave/?tm=match` skips the
+    skeleton; `/ramizmortada/?tm=match` on your own profile adds no stats, tab or page and fetches
+    nothing;
+  - popup — 380px wide, copy mentions the stats row and the Match tab and no longer the pill or
+    sidebar; the layout switch writes `tm:layout`.
+- **Not verified on live signed-in Letterboxd:** the build environment has no connected browser
+  session to inspect the live DOM, and the mocks are server HTML without Letterboxd's own scripts
+  running, so hydrated behaviour (for example a late re-marked Profile tab) is emulated. The
+  no-flash boot timing was measured in an earlier headless-Edge run of the Phase 1 build; the
+  current boot script was only checked for skipping the skeleton on `?tm=match`.

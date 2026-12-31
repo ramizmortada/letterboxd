@@ -1,9 +1,8 @@
-/* Taste Match — reads a member's film list from Letterboxd (same origin, your own session)
-   and keeps a small local cache so each person's list is fetched once a day at most. */
-(function (root) {
-  'use strict';
-
-  const T = root.TasteMatch;
+/* Taste Match - reads a member's film list from Letterboxd (same origin, your own session)
+   and keeps a small local cache so each person's list is fetched once a day at most.
+   Ported unchanged from v0.5.0 (extension/src/api.js). */
+// @ts-nocheck
+  import T from "./core";
   const PREFIX = 'tm:films:';
   const AVATAR_PREFIX = 'tm:avatar:';
   const VERSION = 2;                  // bumps whenever the cached film shape changes (v2 added likes)
@@ -177,5 +176,6 @@
     return url;
   }
 
-  root.TasteMatchApi = { fetchFilms, readCache, clearCache, cachedProfiles, fetchAvatar, readAvatarCache, TTL_MS, DELAY_MS, PREFIX, AVATAR_PREFIX };
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+const TasteMatchApi = { fetchFilms, readCache, clearCache, cachedProfiles, fetchAvatar, readAvatarCache, TTL_MS, DELAY_MS, PREFIX, AVATAR_PREFIX };
+export { TasteMatchApi, fetchFilms, readCache, clearCache, cachedProfiles, fetchAvatar, readAvatarCache, TTL_MS, DELAY_MS, PREFIX, AVATAR_PREFIX };
+export default TasteMatchApi;

@@ -1,0 +1,66 @@
+/* Taste Match design tokens — the one palette and material set shared by
+   the popup, the injected React UI (inside its shadow root) and the host-page refresh
+   (layout.css / theme.css, which restyle Letterboxd's own elements).
+   :root covers the popup and Letterboxd's document; :host covers the shadow root. */
+:root, :host {
+  color-scheme: dark;
+
+  /* surfaces (Letterboxd's own steps) */
+  --tm-bg: #14181c;
+  --tm-card: #1b2229;
+  --tm-elevated: #202830;
+  --tm-input: #161b21;
+
+  /* text */
+  --tm-text: #eaf0f5;
+  --tm-text-2: #c8d4e0;
+  --tm-text-3: #99aabb;
+  --tm-text-4: #7f90a1;
+
+  /* hairlines and raised fills (off-white at low alpha) */
+  --tm-line: rgba(216, 224, 232, .12);
+  --tm-line-strong: rgba(216, 224, 232, .20);
+  --tm-raise-1: rgba(234, 240, 245, .07);
+  --tm-raise-2: rgba(234, 240, 245, .11);
+  --tm-raise-3: rgba(234, 240, 245, .05);
+  --tm-line-text: rgba(234, 240, 245, .12);
+  --tm-line-text-strong: rgba(234, 240, 245, .22);
+
+  /* colours */
+  --tm-primary: #dbe3ea;
+  --tm-primary-hover: #e8eef3;
+  --tm-primary-press: #cdd8e2;
+  --tm-on-primary: #14181c;
+  --tm-accent: #ff8000;
+  --tm-accent-hi: #ff9a2e;
+  --tm-green: #00e054;
+  --tm-red: #ff4d5e;
+  --tm-soft: #ff929c;
+  --tm-danger: #f2a7a0;
+  --tm-danger-raise-1: rgba(242, 167, 160, .06);
+  --tm-danger-raise-2: rgba(242, 167, 160, .12);
+  --tm-danger-raise-3: rgba(242, 167, 160, .04);
+  --tm-danger-line: rgba(242, 167, 160, .30);
+  --tm-danger-line-strong: rgba(242, 167, 160, .48);
+  --tm-focus: #eaf0f5;
+
+  /* motion and shape */
+  --tm-ease: cubic-bezier(.22, 1, .36, 1);
+  --tm-dur: 120ms;
+  --tm-radius: 8px;
+
+  /* button light: one neutral tone shift top to bottom, plus an inset top edge and a 1-2px
+     drop shadow, so a key reads as a shallow physical surface rather than a flat rectangle */
+  --tm-sheen-1: linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 62%);
+  --tm-sheen-2: linear-gradient(180deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 70%);
+  --tm-shade: linear-gradient(180deg, rgba(0, 0, 0, .22) 0%, rgba(0, 0, 0, 0) 62%);
+  --tm-shade-2: linear-gradient(180deg, rgba(20, 24, 28, .12) 0%, rgba(20, 24, 28, 0) 55%);
+  --tm-key-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 1px 2px rgba(0, 0, 0, .35);
+  --tm-key-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 6px rgba(0, 0, 0, .40);
+  --tm-key-shadow-press: inset 0 1px 2px rgba(0, 0, 0, .45);
+  --tm-key-light: inset 0 1px 0 rgba(255, 255, 255, .90), 0 1px 2px rgba(0, 0, 0, .45);
+  --tm-key-light-hover: inset 0 1px 0 #fff, 0 2px 6px rgba(0, 0, 0, .50);
+  --tm-key-light-press: inset 0 1px 2px rgba(20, 24, 28, .32);
+
+  --radius: 8px;
+}

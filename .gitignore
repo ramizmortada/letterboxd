@@ -1,6 +1,9 @@
 # dependencies
 node_modules/
 
+# build output (bun run build -> dist/, the unpacked extension)
+dist/
+
 # build / test leftovers
 *.log
 *.tsbuildinfo

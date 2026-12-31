@@ -1,0 +1,19 @@
+/* Taste Match — the Match tab view (always loaded; works with the three-column layout on or off).
+   While html.tm-match-on is set, every child of .content-wrap except the profile header and the
+   view itself is hidden, so the page reads as the member's header + tab bar + Match tab. The
+   view's contents are rendered by the content script in a shadow root (src/content/ui/MatchView). */
+
+html.tm-match-on .content-wrap > .tm-match-hide { display: none !important; }
+.content-wrap > .tm-match-view { display: block;
+  margin: 0;
+  padding: 0; }
+.tm-match-view > .tm-match-host { display: block; }
+
+/* the Match tab keeps the warm accent when it is the current tab, in the site's own layout too
+   (with the three-column layout on, theme.css sets the same colour inside its tab rules) */
+.profile-navigation .navlist > .navitem.tm-tab.-active > .navlink::before,
+.profile-navigation .navlist > .navitem.tm-tab > .navlink[aria-current="page"]::before {
+  opacity: 1;
+  height: 2px;
+  background-color: var(--tm-accent);
+}

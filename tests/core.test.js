@@ -1,5 +1,5 @@
 /* Run with:  bun tests/core.test.js   (or:  node tests/core.test.js)
-   Covers the pure logic in extension/src/core.js — URL detection and scoring. */
+   Covers the pure logic in src/lib/core.ts — URL detection and scoring. */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 // DOMParser for parseFilmsPage tests: linkedom is a dev-only dependency.
 globalThis.DOMParser = require('linkedom').DOMParser;
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'extension', 'src', 'core.js'), 'utf8');
-(0, eval)(source); // sets globalThis.TasteMatch, like the content script does
-const T = globalThis.TasteMatch;
+// Bun loads the TypeScript module directly.
+const core = require(path.join(__dirname, '..', 'src', 'lib', 'core.ts'));
+const T = core.TasteMatch || core.default || core;
 
 let passed = 0;
 function test(name, fn) {

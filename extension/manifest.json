@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Taste Match for Letterboxd",
   "short_name": "Taste Match",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "See how closely your film ratings agree with another Letterboxd member. Computed in your browser from pages you can already see.",
   "permissions": [
     "storage"
@@ -13,11 +13,11 @@
         "https://letterboxd.com/*"
       ],
       "js": [
-        "src/core.js",
-        "src/boot.js"
+        "boot.js"
       ],
       "css": [
-        "src/boot.css"
+        "host/tokens.css",
+        "host/boot.css"
       ],
       "run_at": "document_start"
     },
@@ -26,19 +26,18 @@
         "https://letterboxd.com/*"
       ],
       "js": [
-        "src/core.js",
-        "src/api.js",
-        "src/ui.js"
+        "content.js"
       ],
       "css": [
-        "src/layout.css",
-        "src/theme.css"
+        "host/layout.css",
+        "host/theme.css",
+        "host/match.css"
       ],
       "run_at": "document_idle"
     }
   ],
   "action": {
     "default_title": "Taste Match",
-    "default_popup": "src/popup.html"
+    "default_popup": "popup.html"
   }
 }

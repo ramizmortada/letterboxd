@@ -1,8 +1,7 @@
-/* Taste Match — pure helpers: username/URL detection, film-page parsing, scoring.
-   No browser-extension APIs in here, so the same file runs in the content script and in tests. */
-(function (root) {
-  'use strict';
-
+/* Taste Match - pure helpers: username/URL detection, film-page parsing, scoring.
+   No browser-extension APIs in here, so the same module runs in the content script, the popup and the tests.
+   Ported unchanged from v0.5.0 (extension/src/core.js); covered by tests/core.test.js. */
+// @ts-nocheck
   const ORIGIN = 'https://letterboxd.com';
 
   // First path segments that are Letterboxd's own pages, not member profiles.
@@ -551,6 +550,7 @@
     validUsername, profileFromUrl, detectViewer, parseFilmsPage, describePage, pearson, phi, compare, filmUrl, stars, ago,
     safeAvatarUrl, parseProfileAvatar, avatarFromDocument
   };
-  root.TasteMatch = api;
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+const TasteMatch = api;
+export { TasteMatch };
+export default api;

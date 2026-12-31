@@ -1,9 +1,10 @@
 /* Taste Match — profile layout overhaul.
-   Every rule is scoped to html.tm-layout-on, which ui.js sets only while the three-column layout
-   is in place (any profile page, your own included, window at least 1000px wide, the popup's
-   "Three-column profile layout" setting on). Turning the setting off, narrowing the window or
-   leaving the profile removes the class and puts the original page back. Where Letterboxd's own rules for these elements use
-   !important, ours do too, so the overrides hold regardless of stylesheet order. */
+   Every rule is scoped to html.tm-layout-on, which the content script sets only while the
+   three-column layout is in place (any profile page, your own included, window at least 1000px
+   wide, the popup's "Three-column profile layout" setting on). Turning the setting off,
+   narrowing the window or leaving the profile removes the class and puts the original page back.
+   Where Letterboxd's own rules for these elements use !important, ours do too, so the overrides
+   hold regardless of stylesheet order. */
 
 /* ---------- page width and header ---------- */
 
@@ -16,15 +17,10 @@ html.tm-layout-on .content-wrap.tm-wide {
   padding-right: 32px;
   box-sizing: border-box;
 }
-html.tm-layout-on .tm-wide .profile-header { margin-bottom: 32px; }
-html.tm-layout-on .tm-wide .profile-statistic .value { font-variant-numeric: tabular-nums; }
-/* the site's stats row does not wrap on desktop; ours may push it onto a second line, so let it wrap quietly */
-html.tm-layout-on .tm-wide .profile-stats { flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
-/* the one warm accent on the page: the Match figure in the header's stats row */
-html.tm-layout-on .tm-wide .profile-stats .tm-stat[data-tm-stat="match"] .value { color: #ff8000; }
-/* before a score exists the Match stat is a call to action ("Match / Click to compare") */
-html.tm-layout-on .tm-wide .profile-stats .tm-stat.tm-cta .definition { color: #ff8000; }
-html.tm-layout-on .tm-wide .profile-stats .tm-stat.tm-cta a.tm-stat-link:hover .value { text-decoration: underline; text-underline-offset: 3px; }
+/* the header spans the wrap's content width, the same edges as the columns: Letterboxd insets
+   .profile-header inside .content-wrap.-col14 by 5px on each side */
+html.tm-layout-on .tm-wide > .profile-header { margin-left: 0; margin-right: 0; margin-bottom: 32px; }
+html.tm-layout-on .tm-wide .profile-header .profile-statistic .value { font-variant-numeric: tabular-nums; }
 
 /* ---------- three columns: left rail, main, right rail ---------- */
 
