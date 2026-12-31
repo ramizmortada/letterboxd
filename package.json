@@ -1,10 +1,10 @@
 {
   "name": "taste-match-letterboxd",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Taste Match for Letterboxd — a Manifest V3 extension (React + Vite + Tailwind + shadcn).",
   "scripts": {
-    "build": "vite build --mode popup && vite build --mode content && vite build --mode boot && node scripts/postbuild.mjs",
+    "build": "vite build --mode popup && vite build --mode content && vite build --mode boot && vite build --mode background && node scripts/postbuild.mjs",
     "build:popup": "vite build --mode popup",
     "typecheck": "tsc --noEmit",
     "test": "bun tests/core.test.js"

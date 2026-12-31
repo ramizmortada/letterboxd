@@ -10,9 +10,10 @@ const STAT_STYLE =
   // with the layout overhaul off, the row is a plain child of .profile-summary: put it on a
   // line of its own under the header block, full width, starting at the left edge
   ".profile-summary > .tm-match-row { grid-column: 1 / -1; justify-content: flex-start; margin-block-start: 20px; }" +
-  " .profile-summary > .tm-match-row .tm-stat a.tm-stat-link { text-decoration: none; cursor: pointer; }" +
-  " .profile-summary > .tm-match-row .tm-stat a.tm-stat-link:focus-visible { outline: 2px solid var(--tm-focus); outline-offset: 3px; border-radius: 2px; }" +
-  " .profile-summary > .tm-match-row .tm-stat .value, .profile-summary > .tm-match-row .tm-stat .definition { white-space: nowrap; }";
+  // these apply wherever the row is mounted (directly in .profile-summary, or inside .tm-hero-stats)
+  " .tm-match-row .tm-stat a.tm-stat-link { text-decoration: none; cursor: pointer; }" +
+  " .tm-match-row .tm-stat a.tm-stat-link:focus-visible { outline: 2px solid var(--tm-focus); outline-offset: 3px; border-radius: 2px; }" +
+  " .tm-match-row .tm-stat .value, .tm-match-row .tm-stat .definition { white-space: nowrap; }";
 
 interface StatNode {
   h: HTMLElement;
@@ -82,9 +83,11 @@ export function mountStats(profile: string | null, viewer: string | null): boole
   for (const s of [refs.match, refs.rated, refs.watched]) {
     if (s.a.getAttribute("href") !== href) s.a.setAttribute("href", href);
   }
-  if (row.parentNode !== box) {
+  // under the three-column layout the row lives inside .tm-hero-stats, built by layout.ts
+  const host = box.querySelector<HTMLElement>(":scope > .tm-hero-stats") || box;
+  if (row.parentNode !== host) {
     ensureStatStyle();
-    box.append(row);
+    host.append(row);
   }
   return true;
 }

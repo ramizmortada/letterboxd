@@ -1,6 +1,10 @@
 @import "../styles/app.css";
 
-/* The popup page itself; everything inside is Tailwind + shadcn components. */
+/* The popup page itself; everything inside is Tailwind + shadcn components. The same page is
+   also the side panel (chrome.side_panel default_path): there it fills the panel's width instead
+   of being fixed at 380px (main.tsx adds html.tm-sidepanel when running inside a side panel). */
+html { background: var(--tm-bg); }
+html.tm-sidepanel body { width: auto; min-width: 0; }
 body {
   width: 380px;
   margin: 0;

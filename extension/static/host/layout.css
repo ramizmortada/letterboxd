@@ -17,6 +17,17 @@ html.tm-layout-on .content-wrap.tm-wide {
   padding-right: 32px;
   box-sizing: border-box;
 }
+/* the site header (#header > section) is 950px wide on Letterboxd; here it is exactly as wide
+   as the wrap's content box (wrap max-width 1400 minus its 2 x 32px padding = 1336px, or the
+   viewport minus 64px at smaller widths), so the logo sits on the wrap's left edge and the
+   sign-in / search / Add buttons (absolutely positioned with right:0 inside the section) end on
+   the wrap's right edge, the same edges as the columns below. No padding on the section: its
+   absolute children anchor to its padding box. */
+html.tm-layout-on .site-header > section {
+  box-sizing: border-box;
+  width: calc(100% - 64px);
+  max-width: 1336px;
+}
 /* the header spans the wrap's content width, the same edges as the columns: Letterboxd insets
    .profile-header inside .content-wrap.-col14 by 5px on each side */
 html.tm-layout-on .tm-wide > .profile-header { margin-left: 0; margin-right: 0; margin-bottom: 32px; }
@@ -73,6 +84,13 @@ html.tm-layout-on .tm-col-left > .cols-2 > .col-7 > section > .section-heading {
   letter-spacing: 0;
   text-transform: none;
   color: #d8e0e8;
+}
+/* the first visible section in each of the three columns has no divider line above its heading
+   (the three lines at the top of the columns); its padding stays, so everything below keeps its rhythm */
+html.tm-layout-on .tm-col > section.tm-first > .section-heading,
+html.tm-layout-on .tm-col-left > section.tm-first.profile-person-yir-promo > .section-heading,
+html.tm-layout-on .tm-col-left > section.tm-first > .section-header > .section-heading {
+  border-top-color: transparent !important;
 }
 html.tm-layout-on .tm-col > section > .section-heading a:any-link,
 html.tm-layout-on .tm-col-left > .cols-2 > .col-7 > section > .section-heading a:any-link {
@@ -329,6 +347,7 @@ html.tm-layout-on .tm-col-right .timeline .activity-timeline time { color: #678;
 }
 @media (max-width: 1119px) {
   html.tm-layout-on .content-wrap.tm-wide { padding-left: 24px; padding-right: 24px; }
+  html.tm-layout-on .site-header > section { width: calc(100% - 48px); }
   html.tm-layout-on .cols-2.tm-layout { grid-template-columns: 232px minmax(0, 1fr) 276px; column-gap: 24px; }
   html.tm-layout-on .cols-2.tm-layout.tm-no-right { grid-template-columns: 232px minmax(0, 1fr); }
 }

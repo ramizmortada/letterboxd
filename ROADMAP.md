@@ -1,13 +1,13 @@
 # Taste Match — Overview & Roadmap
 
-_Last updated 31 December 2026 · extension v0.6.0_
+_Last updated 31 December 2026 · extension v0.6.1_
 
 ## What it is
 
 A Chrome/Edge MV3 extension that scores taste match between the signed-in member and another
 Letterboxd member on their profile page, and optionally lays Letterboxd out in a wider, cleaner
 three-column design. Self-contained: only letterboxd.com requests in your own session, the
-`storage` permission only, no server, no analytics.
+`storage` + `sidePanel` permissions only, no server, no analytics.
 
 ## Done
 
@@ -19,6 +19,7 @@ three-column design. Self-contained: only letterboxd.com requests in your own se
 | v0.4.3 | Left rail hides the ad slot and the "Remove Ads" button as well as the banner, so the top hairline is level across the three columns; a standalone Watchlist section is moved into the rail ahead of Diary; Tags stays under Following. |
 | v0.5.0 | Phase 1 no-flash boot: `src/boot.js` + `src/boot.css` at `document_start` (with `core.js`) add `html.tm-boot` on profile roots ≥1000px before first paint, keep the native `.cols-2` children invisible and lay a static skeleton in the final grid (matching `layout.css` at every breakpoint); `ui.js` calls `TasteMatchBoot.reveal()` once the layout decision is made (150ms fade-out, none under reduced motion), with a 1.5s safety timeout. Setting off, <1000px and other pages untouched; the first layout decision now waits for the stored setting so a switched-off layout never flashes. |
 | v0.6.0 | **React rebuild + profile refresh + Match tab page.** Rebuilt on Vite + TypeScript + React 19 + Tailwind v4 + shadcn primitives, still producing one unpacked `dist/` (classic IIFE content script, classic boot script, popup). One token sheet (`src/styles/tokens.css`, `--tm-*`) feeds the popup, the shadow-root Match view (Tailwind `@theme inline`) and the hand-written host CSS (`extension/static/host/{layout,theme,match}.css`); legacy `extension/src/*` removed. Profile refresh under the layout switch: no poster wash; the tab-bar outline removed; header spans the content width; hero grid with native stats top-right, level with avatar and name; our three stats move into their own row under the bio in Letterboxd's stat markup and label classes (Match value orange). Floating pill and right-hand sidebar deleted. **Match** is a profile tab after Profile opening a page at `/<user>/?tm=match` under the header: pushState, Back closes, late native re-marking of Profile corrected, independent of the layout switch, never on your own profile. Page: score figure, range, two columns (340px / fluid, one column under 860px of view width), breakdown, totals, Refresh link, film accordions with remembered state, busy bar, error state with Try again. One button component for popup and page. Tailwind `@property` registrations hoisted to the page head (shadow roots ignore them). |
+| v0.6.1 | **Review pass on the refresh + side panel.** Native boxed profile tab bar restored (border, radius, padding and centring kept; only the active Match underline is orange); the Match row now sits right-aligned directly under Letterboxd's own stats (`.tm-hero-stats` wrapper in `.profile-summary`) instead of on a line under the bio; the site header (logo, search, Add) aligned to the content edges via `width: calc(100% - 64px); max-width: 1336px` on `.site-header > section`; no divider hairline above the first section of each column (`tm-first`); every lists section moved to the right rail, Pinned lists first then Recent lists; Following above Tags at the end of the left rail; toolbar icon opens the browser **side panel** (Chrome/Edge 116+) via `sidePanel` + a `background.js` service worker, reusing the popup page at panel width; `docs/letterboxd-structure.md` added as the persistent Letterboxd DOM/CSS reference. |
 | repo | First commit on GitHub (`ramizmortada/letterboxd`): docs screenshots dropped, README trimmed, this file added. |
 
 **v0.6.0 check** (real unpacked `dist/` extension in headless Edge, mocks built from server HTML
@@ -49,6 +50,43 @@ had no connected browser session to inspect the live DOM, and the mocks are serv
 Letterboxd's scripts, so late native hydration was emulated. The v0.5.0 boot-timing measurement
 was taken on the Phase 1 build; the v0.6.0 boot script was only checked for skipping the skeleton
 on `?tm=match`.
+
+**v0.6.1 check** (real unpacked `dist/` in headless Edge, Dec 2026 mocks +
+`mock2026-pinned.html`, which clones a Pinned lists section before Recent lists, `/dave/` and
+`/ramizmortada/`; 50 checks passing):
+
+- Header alignment at 1440px: site header section, wrap content box and columns all span
+  [52, 1388]; logo left and search right land on the same edges; with the layout off the header
+  section is the native 950px content-box again.
+- Native tab bar kept: 1px `#24303c` on all four sides, 3px radius, native `12px 9px` tab padding,
+  tabs still centred (first tab 281px inside the nav's left edge); only the active Match tab's
+  underline turns orange (`rgb(255, 128, 0)`, 2px, opacity 1) while Profile's mark is cleared,
+  restored on Back.
+- Hero: `.tm-hero-stats` holds the native stats then the Match row; both right edges equal the
+  content edge, the row top sits 10px under the native stats, stats top level with avatar and
+  name; Match value orange; no underline on the row link.
+- First section in the left, main and right columns has a transparent heading top border while
+  the second section keeps the `rgba(216, 224, 232, 0.12)` hairline; exactly three `tm-first`.
+- Right rail order Pinned lists → Recent lists → Activity, both lists sections tagged `tm-lists`;
+  the left rail ends with the nested block ordered Following above Tags; no lists section left in
+  the main column.
+- Layout switch off: no hero wrapper (native stats back in `.profile-info`, row back in
+  `.profile-summary` at `margin-top: 20px`, left-aligned), no `tm-first` / `tm-lists`, no right
+  rail, 950px header; switch on restores everything.
+- Own profile: layout on, hero wrapper built with native stats only, no Match row or tab,
+  Following standalone at the end of the left rail, Recent lists + Activity in the right rail.
+- Side panel: `chrome.sidePanel.getPanelBehavior()` returns `{ openPanelOnActionClick: true }`
+  (set by `background.js`); the manifest has `sidePanel`, `background.service_worker`,
+  `side_panel.default_path: "popup.html"`, no `action.default_popup`, minimum Chrome 116; the
+  popup page is 380px wide by default and, with `html.tm-sidepanel` (set from
+  `chrome.runtime.getContexts`), fills a 500px viewport without horizontal overflow.
+- Errors in probe: none. `bun run typecheck` clean, 44/44 tests, build reports ten outputs.
+
+Not seen live in v0.6.1: the real Pinned lists markup and position (the code matches `/lists/` or
+`/lists/pinned/` links and "Pinned lists" / "Recent lists" headings, and orders Pinned before the
+rest), the side panel UI itself (headless Edge cannot open it; verified through the stored panel
+behaviour, the manifest and the fluid-width class), and the no-flash boot timing (measured on the
+Phase 1 build, not re-measured here).
 
 ## Decisions (31 December 2026)
 
@@ -120,6 +158,49 @@ on `?tm=match`.
 - **Popup copy** describes the stats row under the bio, the Match tab beside Profile and the
   browser Back button; it no longer mentions a pill or a sidebar.
 
+### v0.6.1 review pass (supersedes parts of the review above)
+
+- **Native tab bar restored.** Removing the bar's outline (v0.6.0) was reverted at the user's
+  request: no `.profile-navigation` border, radius, padding or centring overrides remain; only
+  `match.css` recolours the active Match tab underline to `var(--tm-accent)`. The custom tab bar
+  block was deleted from `theme.css`.
+- **Match row under the native stats, not under the bio.** `layout.ts` wraps the native
+  `.profile-stats` and our `.tm-match-row` in `div.tm-hero-stats` at the end of
+  `.profile-summary` (grid area `stats`, column flex, `align-items: flex-end`, `row-gap: 10px`),
+  so the native stats stay top-right level with avatar and name and the Match row hangs directly
+  below them on the same right edge. `stats.ts` mounts into `:scope > .tm-hero-stats` when
+  present and falls back to `.profile-summary` (layout off → own full-width line,
+  `margin-top: 20px`). `undoLayout()` moves the native stats back into `.profile-info` and
+  rescues the row before removing the wrapper.
+- **"Content width" now includes the site header.** Letterboxd's `.site-header > section` is
+  950px/centred with absolutely positioned children anchored to its padding box (search
+  `right: 0`, Add `right: 23px`). Padding it pushed those controls 32px past the content;
+  instead under `tm-layout-on` it gets `box-sizing: border-box; width: calc(100% - 64px);
+  max-width: 1336px` (48px at ≤1119px, matching the wrap's padding), so the logo, search and
+  columns share one left and right edge.
+- **No divider at the top of a column.** `markFirstSection()` tags the first visible
+  direct-child `section` of each column with `tm-first`; `layout.css` makes its `.section-heading`
+  top border transparent (also yir-promo and the ratings `.section-header > .section-heading`).
+  Visibility is `hidden` + `display: none` only; `visibility` is deliberately not checked because
+  the boot guard hides columns with `visibility`.
+- **All lists in the right rail.** `layout.ts` moves every direct-child section linking `/lists/`
+  or `/lists/pinned/` (or headed "Pinned lists" / "Recent lists") out of the left rail and main
+  column into the right rail, Pinned first and then Recent, tagged `tm-lists`; the activity feed
+  follows. The right rail's `aria-label` is "Lists and activity".
+- **Following above Tags.** The nested `.cols-2` (Tags + Following) moves to the end of the left
+  rail, with its Following column moved before its Tags column (recorded move, replayed in undo).
+  Standalone `/following/` and `/tags/` sections are still handled for the own profile.
+- **Toolbar icon opens the side panel.** Manifest v0.6.1 adds `sidePanel`, a
+  `background.service_worker` (`src/background.ts` → `dist/background.js`, IIFE build mode) that
+  calls `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })`, and
+  `side_panel.default_path: "popup.html"`; `action` keeps only `default_title`. Minimum Chrome
+  116. The popup page is reused: `popup/main.tsx` adds `html.tm-sidepanel` when
+  `chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] })` is non-empty, and `popup.css`
+  drops the fixed 380px body in the panel so it fills the panel width.
+- **Structure reference in the repo.** `docs/letterboxd-structure.md` records the page skeleton,
+  tab bar and hero markup/CSS, native column order, the live-unknown Pinned lists note, the
+  selector checklist and the layout rules; update it whenever a host selector changes.
+
 ### Design direction
 
 - **Product.** A taste-comparison extension for Letterboxd members who want to know how closely
@@ -141,11 +222,12 @@ on `?tm=match`.
   `border-color`, `color`, `transform`), ~120ms, one easing curve.
 
 **Profile tabs** (`nav.profile-navigation > ul.navlist > li.navitem > a.navlink`)
-- Under the layout: no outline around the bar; tabs 40px tall, 0 12px padding, 15px/500, sentence
-  case; inactive text `#9ab`, hover `#d8e0e8`.
-- Active: text `#eaf0f5` plus a 2px underline on the bar's bottom edge — off-white for native
-  tabs, orange for our Match tab. Search and RSS icons stay quiet 16px icons in the same row. No
-  pills.
+- Letterboxd's native boxed bar is kept under the layout: 1px `#24303c` border, 3px radius,
+  native `12px .5625rem` tab padding, tabs centred through the native auto margins on the first
+  item and the item before the search icon. No custom height, padding or outline.
+- Active: native 2px underline on the bar's bottom edge — off-white for native tabs, orange
+  (`--tm-accent`) only for our Match tab (recoloured in `match.css`). Search and RSS icons stay
+  native quiet icons in the same row.
 
 **Poster wash — dropped.** Built in the first refresh pass (blurred first favourite poster behind
 the header) and removed at the user's request; the theme no longer paints any header background.
@@ -202,29 +284,31 @@ Order of 4a–4e to be confirmed.
 
 - Version bump in `extension/manifest.json` and `package.json`; add a row to the Done table here.
 - `README.md` only for user-facing behaviour; history stays in this file.
-- `bun run typecheck`, `bun run test` (44 tests), `bun run build` → `postbuild: dist/ ready (9
+- `bun run typecheck`, `bun run test` (44 tests), `bun run build` → `postbuild: dist/ ready (10
   required files present)`; headless-Edge probe run against the mocks; `git status` review;
   commit only intended files (`dist/` is ignored, screenshots/mocks stay in temp); push.
-- Bump the version in both files together — the v0.6.0 commit already carries 0.6.0 in
+- Bump the version in both files together — the v0.6.1 commit carries 0.6.1 in
   `extension/manifest.json` and `package.json`.
 
 ## Open questions
 
-1. **Toggles** — settled for now: one popup switch governs the three-column profile layout only;
-   the Match tab and page are always available and need no switch. The component refresh uses the
-   same `tm-layout-on` scope, so switch-off returns Letterboxd's own styling.
+1. **Toggles** — settled for now: one switch (in the side panel page, the reused popup) governs
+   the three-column profile layout only; the Match tab and page are always available and need no
+   switch. The component refresh uses the same `tm-layout-on` scope, so switch-off returns
+   Letterboxd's own styling.
 2. **Which page after the profile** — home, film or review?
 3. **Width scope** — do other page layouts apply only at ≥1000px like the profile layout, or at
    every width?
 4. **Match tab position** — settled: right after Profile.
 5. **Live check** — run the built `dist/` against signed-in letterboxd.com on a machine with a
-   browser session before calling v0.6.0 verified, especially the Match tab against hydrated
-   Letterboxd scripts and `-col14` header margins.
+   browser session before calling v0.6.1 verified: the Match tab against hydrated Letterboxd
+   scripts and `-col14` header margins, the real Pinned lists markup and position in the right
+   rail, and the side panel opening on a toolbar click (Chrome/Edge 116+).
 
 ## Rules that stay constant
 
-- Only letterboxd.com requests in the user's own session; `storage` permission only; no server,
-  accounts, analytics or remote code.
+- Only letterboxd.com requests in the user's own session; `storage` + `sidePanel` permissions
+  only; no server, accounts, analytics or remote code.
 - Any layout change must be reversible (`applyLayout` / `undoLayout`, CSS scoped to a `tm-*` class
   on `<html>`), must not clone or rebuild Letterboxd's nodes, and must leave narrow windows and
   other pages alone.

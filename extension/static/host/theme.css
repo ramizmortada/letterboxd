@@ -1,9 +1,9 @@
 /* Taste Match — component refresh (Phase 2)
    Active on profile root pages while the three-column layout is on (html.tm-layout-on):
-   buttons, the profile header (one hero grid: avatar, name and actions, the site's own stats
-   top-aligned with them, and our Match stats on a row of their own; the same edges as the
-   three columns below) and the profile tab bar (no box, no hairline under it, just labels
-   and the active underline). Everything else — type, palette, cards — stays Letterboxd's own. */
+   buttons and the profile header (one hero grid: avatar, name and actions, the site's own
+   stats top-aligned with them and our Match stats right below those, the same edges as the
+   three columns below). The tab bar, type, palette and cards stay Letterboxd's own; only the
+   active Match tab's underline is recoloured (match.css). */
 
 /* Design tokens (--tm-*) live in tokens.css, loaded before this sheet and shared
    with the popup and the injected React UI. */
@@ -227,11 +227,11 @@ html.tm-layout-on .profile-actions .overflow-menu-trigger:focus-visible > .inner
 
 /* ============ profile header ============
    One grid for the whole hero. The avatar (100px) runs down the left; the member's name and
-   their actions (Follow, More) stack beside it; the site's own stats sit on the top right,
-   their top edge on the name's and the avatar's, not hanging at the bottom of the block.
-   The Match stats get a row of their own under all of it, starting on the avatar's left edge
-   and using the site's own stat markup and dividers. The header spans the wrap's content
-   width, the same edges as the three columns below. */
+   their actions (Follow, More) sit beside it; the site's own stats sit on the top right, their
+   top edge on the name's and the avatar's, not hanging at the bottom of the block. Our Match
+   stats row sits directly below those stats, right-aligned to the same edge: while the layout
+   is on, layout.ts wraps the native stats and our row in .tm-hero-stats. The header spans the
+   wrap's content width, the same edges as the three columns below. */
 
 html.tm-layout-on .profile-summary {
   display: grid;
@@ -240,8 +240,7 @@ html.tm-layout-on .profile-summary {
     "avatar name    stats"
     "avatar info    stats"
     "avatar bio     bio"
-    "avatar mutuals mutuals"
-    "match  match   match";
+    "avatar mutuals mutuals";
   column-gap: 20px;
   row-gap: 0;
   align-items: start;
@@ -267,12 +266,20 @@ html.tm-layout-on .profile-actions .follows-message { color: var(--tm-text-3); }
 
 /* .profile-info dissolves so its children can take part in the hero grid: metadata sits under
    the name, the bio and the mutuals strip get their own rows (empty ones collapse to nothing),
-   and the site's stats move up into the top-right cell. */
+   and the site's stats move out into the top-right cell (inside .tm-hero-stats, built by
+   layout.ts, together with our Match row). */
 html.tm-layout-on .profile-summary > .profile-info { display: contents; }
-html.tm-layout-on .profile-summary .profile-info > .profile-stats {
+html.tm-layout-on .profile-summary > .tm-hero-stats {
   grid-area: stats;
   align-self: start;
   justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  row-gap: 10px;
+  min-width: 0;
+}
+html.tm-layout-on .tm-hero-stats > .profile-stats {
   margin-block-start: 0 !important;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -296,104 +303,29 @@ html.tm-layout-on .profile-summary .profile-info > .profile-mutuals-strip {
   margin-block-start: 12px !important;
 }
 
-/* our three Match stats: a .profile-stats row of their own inside the hero, so the site's own
-   flex, gap and dotted-divider rules apply; left-aligned, separated from the block above */
+/* our three Match stats: a .profile-stats row of their own (same markup, flex, gap and dotted
+   dividers as the site's), right-aligned right under the default stats */
+html.tm-layout-on .tm-hero-stats > .tm-match-row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 8px;
+  margin-block-start: 0 !important;
+}
+/* fallback for a header without a native stats row: the Match row still gets a line of its own */
 html.tm-layout-on .profile-summary > .tm-match-row {
-  grid-area: match;
-  align-self: start;
-  justify-self: stretch;
+  grid-column: 1 / -1;
   justify-content: flex-start;
   flex-wrap: wrap;
   row-gap: 8px;
-  margin-block-start: 20px !important;
+  margin-block-start: 12px !important;
 }
 /* the one warm accent on the page: the Match figure, at every state */
 html.tm-layout-on .tm-match-row .tm-stat[data-tm-stat="match"] .value { color: var(--tm-accent); }
 html.tm-layout-on .tm-match-row .tm-stat a.tm-stat-link:hover .value { text-decoration: underline; text-underline-offset: 3px; }
 
-/* ============ profile tabs ============
-   No box and no hairline under the bar: the row sits on the page with only labels and the
-   active underline. Tabs are 40px tall, 15px/500; inactive #9ab, hover #d8e0e8; the active tab
-   is #eaf0f5 with a 2px underline (the Match tab's is orange). The first tab starts on the
-   header's left edge (the avatar's line), not inset by its padding, and Search / RSS stay quiet
-   icons at the right edge. No pills. */
-
-html.tm-layout-on .profile-header .profile-navigation {
-  border: 0 !important;
-  border-radius: 0;
-}
-html.tm-layout-on .profile-navigation .navlist > .navitem:not(.-navicon) { padding: 0; }
-/* the site centres the tabs; here the row runs from the left edge (name, bio) to the right (stats) */
-html.tm-layout-on .profile-navigation .navlist > .navitem:first-child { margin-left: 0; }
-html.tm-layout-on .profile-navigation .navlist > .navitem:not(.-navicon) > .navlink {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 12px;
-  color: var(--tm-text-3);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0;
-  text-decoration: none;
-  transition: color var(--tm-dur) var(--tm-ease);
-}
-html.tm-layout-on .profile-navigation .navlist > .navitem:not(.-navicon) > .navlink::before {
-  content: "";
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 1px;
-  background-color: var(--tm-text);
-  opacity: 0;
-  transition: opacity var(--tm-dur) var(--tm-ease);
-}
-/* first tab: label flush with the left edge, underline runs from the edge too */
-html.tm-layout-on .profile-navigation .navlist > .navitem:first-child:not(.-navicon) > .navlink { padding-left: 0; }
-html.tm-layout-on .profile-navigation .navlist > .navitem:first-child:not(.-navicon) > .navlink::before { left: 0; }
-@media (hover: hover) {
-  html.tm-layout-on .profile-navigation .navlist > .navitem:not(.-navicon) > .navlink[href]:hover {
-    color: #d8e0e8;
-  }
-}
-html.tm-layout-on .profile-navigation .navlist > .navitem:not(.-navicon) > .navlink[href]:active {
-  color: #d8e0e8;
-}
-/* active tab — last so it wins over hover */
-html.tm-layout-on .profile-navigation .navlist > .navitem.-active:not(.-navicon) > .navlink,
-html.tm-layout-on .profile-navigation .navlist > .navitem:not(.-navicon) > .navlink[aria-current="page"] {
-  color: var(--tm-text);
-}
-html.tm-layout-on .profile-navigation .navlist > .navitem.-active:not(.-navicon) > .navlink::before,
-html.tm-layout-on .profile-navigation .navlist > .navitem:not(.-navicon) > .navlink[aria-current="page"]::before {
-  opacity: 1;
-  height: 2px;
-}
-/* the Match tab keeps the warm accent when it is the current one */
-html.tm-layout-on .profile-navigation .navlist > .navitem.tm-tab.-active:not(.-navicon) > .navlink::before,
-html.tm-layout-on .profile-navigation .navlist > .navitem.tm-tab:not(.-navicon) > .navlink[aria-current="page"]::before {
-  background-color: var(--tm-accent);
-}
-/* icon tabs: the site's own 16px glyphs stay where they are, centred in the same 40px row */
-html.tm-layout-on .profile-navigation .navlist > .navitem.-navicon > .navlink {
-  color: var(--tm-text-3);
-  transition: color var(--tm-dur) var(--tm-ease);
-}
-/* focus on a tab: the ring sits inside the 40px row so the scrolling bar does not clip it */
-html.tm-layout-on .profile-navigation .navlist > .navitem:not(.-navicon) > .navlink:focus-visible {
-  outline: 2px solid var(--tm-focus);
-  outline-offset: -4px;
-  border-radius: 6px;
-  color: var(--tm-text);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html.tm-layout-on :is(.button, .button-neue),
-  html.tm-layout-on .profile-actions .overflow-menu-trigger.-default > .inner,
-  html.tm-layout-on .profile-navigation .navlist > .navitem > .navlink,
-  html.tm-layout-on .profile-navigation .navlist > .navitem > .navlink::before {
+  html.tm-layout-on .profile-actions .overflow-menu-trigger.-default > .inner {
     transition: none;
   }
 }

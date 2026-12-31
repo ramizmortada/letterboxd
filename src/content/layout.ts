@@ -1,11 +1,13 @@
 /* Profile layout overhaul.
    On wide screens any profile page (your own included) is rearranged into three columns inside
    Letterboxd's own wrapper: the existing wide sidebar becomes the left rail (bio, yearly-stats
-   promo, watchlist, diary, ratings, tags, following), the main column keeps the favourites with
-   the four most recent films in a row right under them and the reviews below, and a new right
-   rail takes the recent lists and the activity feed. The ad banner stays where it is and is
-   hidden while the layout is on. Only existing nodes are moved, and every move is recorded so
-   the page can be put back exactly. All styling lives in host/layout.css and is scoped to
+   promo, watchlist, diary, ratings, following, then tags), the main column keeps the favourites
+   with the four most recent films in a row right under them and the reviews below, and a new right
+   rail takes every lists section (pinned first, then recent, in document order) and the activity
+   feed. In the header, the site's own stats and our Match row are wrapped together so the Match
+   row sits right-aligned directly under the default stats. The ad banner stays where it is and is
+   hidden while the layout is on. Only existing nodes are moved, and every move is recorded so the
+   page can be put back exactly. All styling lives in host/layout.css and host/theme.css, scoped to
    html.tm-layout-on, which is set only while the layout is in place. */
 import { el } from "./dom";
 import { getChrome } from "@/lib/chrome";
@@ -16,7 +18,7 @@ export const LAYOUT_MIN = 1000; // below this the site's own narrow layout is le
 interface Move { node: Node; parent: Node; next: Node | null }
 interface LayoutState {
   wrap: HTMLElement; root: HTMLElement; col16: HTMLElement; left: HTMLElement;
-  right: HTMLElement | null; lists: HTMLElement | null; moves: Move[];
+  right: HTMLElement | null; lists: HTMLElement[]; heroStats: HTMLElement | null; moves: Move[];
 }
 
 let layoutEnabled = true;   // the setting (default on); read from storage when the script starts
@@ -29,13 +31,48 @@ export function setLayoutProfile(next: string | null) {
   profile = next;
 }
 
+/** The link a section's heading points at (e.g. /dave/lists/), used to recognise sections. */
+function sectionLink(s: Element): string {
+  const a = s.querySelector<HTMLAnchorElement>("h2 a, h3 a");
+  return (a && a.getAttribute("href")) || "";
+}
+
 function sectionByHeading(scope: ParentNode | null, re: RegExp): HTMLElement | null {
   if (!scope) return null;
   for (const s of scope.querySelectorAll<HTMLElement>(":scope > section")) {
-    const a = s.querySelector<HTMLAnchorElement>("h2 a, h3 a");
-    if (a && re.test(a.getAttribute("href") || "")) return s;
+    if (re.test(sectionLink(s))) return s;
   }
   return null;
+}
+
+/** Is this section a lists block (Pinned lists / Recent lists, whatever link or heading text)? */
+function isListsSection(s: HTMLElement): boolean {
+  if (/\/lists\/(?:pinned\/)?$/.test(sectionLink(s))) return true;
+  const h = s.querySelector("h2, h3");
+  return !!h && /^(?:pinned|recent) lists$/i.test((h.textContent || "").replace(/\s+/g, " ").trim());
+}
+function isPinnedLists(s: HTMLElement): boolean {
+  if (/\/lists\/pinned\/?$/.test(sectionLink(s))) return true;
+  const h = s.querySelector("h2, h3");
+  return !!h && /^pinned lists$/i.test((h.textContent || "").replace(/\s+/g, " ").trim());
+}
+
+/** A section counts as hidden when the site hides it with the hidden attribute or display:none.
+    (visibility is not checked: the boot guard hides the columns with visibility while we run.) */
+function sectionVisible(s: HTMLElement): boolean {
+  if (s.hidden) return false;
+  try { return getComputedStyle(s).display !== "none"; } catch { return true; }
+}
+
+/** No divider above the first visible section of a column: mark it tm-first. */
+function markFirstSection(col: HTMLElement | null) {
+  if (!col) return;
+  for (const c of col.children) {
+    if (c.tagName === "SECTION" && sectionVisible(c as HTMLElement)) {
+      c.classList.add("tm-first");
+      return;
+    }
+  }
 }
 
 function layoutWanted(): boolean {
@@ -53,18 +90,19 @@ function applyLayout() {
   const left = root && root.querySelector<HTMLElement>(":scope > .wide-sidebar");
   if (!root || !col16 || !left) return; // not the profile layout we know: leave the page alone
 
-  const L: LayoutState = { wrap, root, col16, left, right: null, lists: null, moves: [] };
+  const L: LayoutState = { wrap, root, col16, left, right: null, lists: [], heroStats: null, moves: [] };
   layout = L;
-  const move = (node: Node | null, parent: Node | null, before?: Node | null) => {
+  const move = (node: Node | null | undefined, parent: Node | null, before?: Node | null) => {
     if (!node || !parent) return;
     if (!L.moves.some((m) => m.node === node)) L.moves.push({ node, parent: node.parentNode!, next: node.nextSibling });
     parent.insertBefore(node, before || null);
   };
+  const directSections = (scope: HTMLElement) => Array.from(scope.querySelectorAll<HTMLElement>(":scope > section"));
 
   try {
     // DOM order = visual order = tab order: left rail, main, right rail
     const right = el("aside", "wide-sidebar tm-col tm-col-right");
-    right.setAttribute("aria-label", "Recent lists and activity");
+    right.setAttribute("aria-label", "Lists and activity");
     L.right = right;
     move(left, root, col16);
     root.insertBefore(right, col16.nextSibling);
@@ -79,11 +117,15 @@ function applyLayout() {
       else if (recent.parentNode !== col16 || col16.firstElementChild !== recent) move(recent, col16, col16.firstElementChild);
     }
 
-    // right rail: recent lists (tagged so layout.css can style it), then the activity feed
-    const lists = sectionByHeading(left, /\/lists\/$/);
-    if (lists) {
+    // right rail: every lists section — pinned lists first, then recent lists, each in document
+    // order — followed by the activity feed. The site puts them in the sidebar (and sometimes
+    // also in the main column); some members have only Recent lists, Patrons also get a Pinned
+    // lists section. Each one is tagged tm-lists so layout.css can style it.
+    const foundLists = [...directSections(left), ...directSections(col16)].filter(isListsSection);
+    const listSections = [...foundLists.filter(isPinnedLists), ...foundLists.filter((s) => !isPinnedLists(s))];
+    for (const lists of listSections) {
       lists.classList.add("tm-lists");
-      L.lists = lists;
+      L.lists.push(lists);
       move(lists, right);
     }
     move(left.querySelector(":scope > .timeline") || sectionByHeading(left, /\/activity\/$/), right);
@@ -94,9 +136,11 @@ function applyLayout() {
       root.classList.add("tm-no-right");
     }
 
-    // left rail: tags + following join the bio, watchlist, diary and ratings. On other members'
-    // pages they are paired in a nested two-column block; on your own profile (no tags section)
-    // Following is a standalone section in the main column, so look for either shape.
+    // left rail: following, then tags, join the bio, watchlist, diary and ratings. On other
+    // members' pages they are paired in a nested two-column block (Tags on the left, Following on
+    // the right); Following moves ahead of Tags there so it sits above it in the rail. On your own
+    // profile (no tags section) Following is a standalone section in the main column, so look for
+    // either shape.
     // A watchlist normally lives in the sidebar already; if the site renders one as a standalone
     // section in the main column, it joins the rail ahead of the diary, as on member pages.
     // The ad banner, ad slot and "Remove Ads" link stay in place and layout.css hides them.
@@ -106,14 +150,43 @@ function applyLayout() {
       move(watchlist, left, diary && diary.parentNode === left ? diary : null);
     }
     const nested = col16.querySelector<HTMLElement>(":scope > .cols-2");
-    if (nested) move(nested, left);
+    if (nested) {
+      let followCol: HTMLElement | null = null;
+      let tagCol: HTMLElement | null = null;
+      for (const c of nested.children) {
+        if (!followCol && sectionByHeading(c, /\/following\/$/)) followCol = c as HTMLElement;
+        if (!tagCol && sectionByHeading(c, /\/tags\/$/)) tagCol = c as HTMLElement;
+      }
+      if (followCol && tagCol && (tagCol.compareDocumentPosition(followCol) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+        move(followCol, nested, tagCol);
+      }
+      move(nested, left);
+    }
     for (const re of [/\/following\/$/, /\/tags\/$/]) move(sectionByHeading(col16, re), left);
+
+    // header: wrap the site's own stats and our Match row so the Match row sits right-aligned
+    // directly under the default stats (see theme.css .tm-hero-stats)
+    const summary = wrap.querySelector<HTMLElement>(".profile-summary");
+    const nativeStats = summary && summary.querySelector<HTMLElement>(":scope > .profile-info > .profile-stats");
+    if (summary && nativeStats) {
+      const heroStats = el("div", "tm-hero-stats");
+      L.heroStats = heroStats;
+      move(nativeStats, heroStats);
+      move(summary.querySelector<HTMLElement>(":scope > .tm-match-row"), heroStats);
+      summary.append(heroStats);
+    }
 
     wrap.classList.add("tm-wide");
     root.classList.add("tm-layout");
     col16.classList.add("tm-col", "tm-col-main");
     left.classList.add("tm-col", "tm-col-left");
     document.documentElement.classList.add("tm-layout-on");
+
+    // no divider line above the first section in each column (marking needs the final order and
+    // the site's own display rules, which html.tm-layout-on does not change)
+    markFirstSection(left);
+    markFirstSection(col16);
+    markFirstSection(L.right);
   } catch {
     undoLayout(); // half-applied is worse than not applied
     endBoot();
@@ -132,12 +205,22 @@ export function undoLayout() {
       else m.parent.appendChild(m.node);
     } catch { /* the page changed under us; nothing sensible left to restore */ }
   }
+  // our Match row may have been mounted into the wrapper after the layout was applied
+  const hero = L.heroStats;
+  if (hero) {
+    const host = hero.parentNode;
+    if (host) {
+      for (const c of Array.from(hero.children)) if (c.classList.contains("tm-match-row")) host.appendChild(c);
+    }
+    if (hero.parentNode) hero.parentNode.removeChild(hero);
+  }
   if (L.right && L.right.parentNode) L.right.parentNode.removeChild(L.right);
-  L.wrap.classList.remove("tm-wide");
   L.root.classList.remove("tm-layout", "tm-no-right");
   L.col16.classList.remove("tm-col", "tm-col-main");
   L.left.classList.remove("tm-col", "tm-col-left");
-  if (L.lists) L.lists.classList.remove("tm-lists");
+  for (const s of L.root.querySelectorAll(".tm-first")) s.classList.remove("tm-first");
+  for (const lists of L.lists) lists.classList.remove("tm-lists");
+  L.wrap.classList.remove("tm-wide");
   document.documentElement.classList.remove("tm-layout-on");
   endBoot();
 }
